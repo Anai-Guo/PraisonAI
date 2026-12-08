@@ -227,7 +227,10 @@ def evaluate_condition(
                     return False
             
             # Numeric comparisons: "90 > 80", "50 >= 50", "10 < 20", etc.
-            numeric_pattern = r'^(-?\d+(?:\.\d+)?)\s*(>|>=|<|<=|==|!=)\s*(-?\d+(?:\.\d+)?)$'
+            # str() writes small and large floats with an exponent ("3e-05",
+            # "1e+16"), so an operand may carry one.
+            number = r'-?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?'
+            numeric_pattern = rf'^({number})\s*(>|>=|<|<=|==|!=)\s*({number})$'
             numeric_match = re.match(numeric_pattern, substituted.strip())
             if numeric_match:
                 left = float(numeric_match.group(1))
