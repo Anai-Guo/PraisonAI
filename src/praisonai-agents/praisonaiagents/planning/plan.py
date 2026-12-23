@@ -233,7 +233,8 @@ class Plan:
         # Extract steps from markdown
         steps = []
         # Pattern to capture status icon and description
-        step_pattern = r'^\d+\.\s*([⬜🔄✅⏭️]?)\s*(.+?)$'
+        # ("⏭️" is two code points, so it cannot go in a character class)
+        step_pattern = r'^\d+\.\s*(⬜|🔄|✅|⏭️|)\s*(.+?)$'
         
         # Map icons to status
         icon_to_status = {
@@ -250,12 +251,24 @@ class Plan:
             status = icon_to_status.get(icon, "pending")
             steps.append(PlanStep(description=description, status=status))
             
+        timestamps = {}
+        for key in ("created_at", "approved_at"):
+            value = data.get(key)
+            if value is None:
+                continue
+            try:
+                # YAML already turns unquoted timestamps into date objects
+                timestamps[key] = datetime.fromisoformat(str(value))
+            except ValueError:
+                logger.warning(f"Ignoring invalid {key} in plan frontmatter: {value!r}")
+            
         return cls(
             id=data.get("id", str(uuid.uuid4())[:8]),
             name=data.get("name", "Untitled Plan"),
             description=data.get("description", ""),
             steps=steps,
-            status=data.get("status", "draft")
+            status=data.get("status", "draft"),
+            **timestamps
         )
     
     def add_step(self, step: PlanStep) -> None:
